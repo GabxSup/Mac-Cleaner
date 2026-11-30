@@ -142,6 +142,14 @@ measure_path_kb() {
     fi
 }
 
+get_uv_cache_path() {
+    if [[ "$DISTRO" == "macos" ]]; then
+        echo "$USER_HOME/Library/Caches/uv"
+    else
+        echo "$USER_HOME/.cache/uv"
+    fi
+}
+
 detect_distro() {
     OS_TYPE=$(uname -s)
     if [[ "$OS_TYPE" == "Darwin" ]]; then
@@ -535,7 +543,9 @@ calculate_total_steps() {
         command -v bun >/dev/null 2>&1 && ((TOTAL_STEPS++))
 
         # Python & Environments
-        command -v uv >/dev/null 2>&1 || [ -d "$USER_HOME/.cache/uv" ] && ((TOTAL_STEPS++))
+        local uv_cache_path
+        uv_cache_path=$(get_uv_cache_path)
+        command -v uv >/dev/null 2>&1 || [ -d "$uv_cache_path" ] && ((TOTAL_STEPS++))
         command -v pip3 >/dev/null 2>&1 || command -v pip >/dev/null 2>&1 && ((TOTAL_STEPS++))
         command -v poetry >/dev/null 2>&1 && ((TOTAL_STEPS++))
         command -v pipenv >/dev/null 2>&1 && ((TOTAL_STEPS++))
@@ -847,8 +857,12 @@ run_dev_tools_cleanup() {
     fi
 
     # 3. Python Ecosystem & Environments
-    if command -v uv >/dev/null 2>&1 || [ -d "$USER_HOME/.cache/uv" ]; then
-        run_clean_path "Cleaning UV cache" "contents" "$USER_HOME/.cache/uv" "$RUN_USER uv cache clean 2>/dev/null || true"
+    local uv_cache_path
+    uv_cache_path=$(get_uv_cache_path)
+    if command -v uv >/dev/null 2>&1; then
+        run_clean_path "Cleaning UV cache" "contents" "$uv_cache_path" "$RUN_USER uv cache clean"
+    elif [ -d "$uv_cache_path" ]; then
+        run_clean_path "Cleaning UV cache" "contents" "$uv_cache_path"
     fi
     if command -v pip3 >/dev/null 2>&1 || command -v pip >/dev/null 2>&1; then
         local pip_cmd="pip3"
