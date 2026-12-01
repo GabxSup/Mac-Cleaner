@@ -56,6 +56,7 @@ MODE="all" # "all", "dev", "system"
 SKIP_UPDATES=false
 AUTO_YES=false
 SCAN_VENV_PATH=""
+SCAN_VENVS_ONLY=false
 HAS_SUDO=false
 SUDO_PID=""
 
@@ -186,7 +187,7 @@ setup_privileges() {
         if [[ $EUID -eq 0 ]]; then
             HAS_SUDO=true
             log "Running as root on macOS. Dropping privileges to $SUDO_USER for user tasks."
-        elif [[ "$MODE" == "dev" || "$DRY_RUN" == true ]]; then
+        elif [[ "$MODE" == "dev" || "$SCAN_VENVS_ONLY" == true || "$DRY_RUN" == true ]]; then
             HAS_SUDO=false
         else
             # Request sudo once interactively if needed
@@ -276,6 +277,7 @@ parse_arguments() {
                 shift
                 ;;
             --scan-venvs)
+                SCAN_VENVS_ONLY=true
                 if [[ -n "$2" && "$2" != -* ]]; then
                     SCAN_VENV_PATH="$2"
                     shift 2
@@ -474,6 +476,10 @@ capture_updates_zypper() {
 
 calculate_total_steps() {
     TOTAL_STEPS=0
+    if [[ "$SCAN_VENVS_ONLY" == true ]]; then
+        TOTAL_STEPS=1
+        return
+    fi
 
     # macOS System Tasks
     if [[ "$DISTRO" == "macos" && "$MODE" != "dev" ]]; then
@@ -953,6 +959,8 @@ EOF
     echo -e "${YELLOW}   Platform :${NC} $OS_DISPLAY_INFO"
     if [[ "$DRY_RUN" == true ]]; then
         echo -e "${YELLOW}   Mode     :${NC} ${RED}[DRY-RUN SIMULATION]${NC}"
+    elif [[ "$SCAN_VENVS_ONLY" == true ]]; then
+        echo -e "${YELLOW}   Mode     :${NC} Virtual environment scan"
     else
         echo -e "${YELLOW}   Mode     :${NC} Maintenance ($MODE)"
     fi
@@ -1040,6 +1048,12 @@ main() {
     print_banner
 
     log "Starting maintenance session (Mode: $MODE, DryRun: $DRY_RUN, InitialFree: $(format_kb $INITIAL_FREE_KB))..."
+
+    if [[ "$SCAN_VENVS_ONLY" == true ]]; then
+        task_scan_broken_venvs
+        print_summary
+        return
+    fi
 
     # 1. Platform Specific Tasks
     case "$DISTRO" in
