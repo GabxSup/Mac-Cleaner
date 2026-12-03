@@ -380,6 +380,8 @@ run_clean_path() {
                 if ! find "$p" -mindepth 1 -delete 2>> "$LOG_FILE"; then
                     rm -rf "${p:?}"/* "${p:?}/".[!.]* "${p:?}"/..?* 2>> "$LOG_FILE" || success=false
                 fi
+            elif [[ "$clean_mode" == "contents" && ( -e "$p" || -L "$p" ) ]]; then
+                rm -f "$p" 2>> "$LOG_FILE" || success=false
             elif [[ "$clean_mode" == "dir" && -e "$p" ]]; then
                 rm -rf "${p:?}" 2>> "$LOG_FILE" || success=false
             fi
