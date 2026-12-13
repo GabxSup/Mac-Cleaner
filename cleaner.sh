@@ -205,7 +205,7 @@ setup_privileges() {
         fi
     else
         # Linux requires root for full system update/cleanup
-        if [[ $EUID -ne 0 && "$DRY_RUN" != true && "$SCAN_VENVS_ONLY" != true ]]; then
+        if [[ $EUID -ne 0 && "$DRY_RUN" != true && "$MODE" != "dev" && "$SCAN_VENVS_ONLY" != true ]]; then
             echo -e "${RED}[ERROR] This script must be run as root on Linux.${NC}"
             echo "Please run: sudo ./cleaner.sh"
             log_error "Script run without root privileges on Linux."
