@@ -376,7 +376,10 @@ run_clean_path() {
         fi
     else
         for p in "${path_list[@]}"; do
-            if [[ "$clean_mode" == "contents" && -d "$p" ]]; then
+            if [[ "$clean_mode" == "contents" && -L "$p" && -d "$p" ]]; then
+                log_error "Skipping cleanup of symlinked directory: $p"
+                success=false
+            elif [[ "$clean_mode" == "contents" && -d "$p" ]]; then
                 if ! find "$p" -mindepth 1 -delete 2>> "$LOG_FILE"; then
                     rm -rf "${p:?}"/* "${p:?}/".[!.]* "${p:?}"/..?* 2>> "$LOG_FILE" || success=false
                 fi
