@@ -514,26 +514,28 @@ calculate_total_steps() {
             fi
         else
             # Linux package managers
-            case "$DISTRO" in
-                ubuntu|debian|kali|linuxmint|pop)
-                    [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS+=3))
-                    ((TOTAL_STEPS+=2)) # autoclean, autoremove
-                    ;;
-                fedora|rhel|centos|almalinux|rocky)
-                    [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS+=3))
-                    ((TOTAL_STEPS+=2)) # clean, autoremove
-                    ;;
-                arch|manjaro|endeavouros)
-                    [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS+=1))
-                    ((TOTAL_STEPS+=4))
-                    ;;
-                opensuse*|sles)
-                    [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS+=3))
-                    ((TOTAL_STEPS+=2))
-                    ;;
-            esac
-            command -v snap >/dev/null 2>&1 && [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS++))
-            command -v flatpak >/dev/null 2>&1 && ((TOTAL_STEPS+=2))
+            if [[ "$MODE" != "dev" ]]; then
+                case "$DISTRO" in
+                    ubuntu|debian|kali|linuxmint|pop)
+                        [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS+=3))
+                        ((TOTAL_STEPS+=2)) # autoclean, autoremove
+                        ;;
+                    fedora|rhel|centos|almalinux|rocky)
+                        [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS+=3))
+                        ((TOTAL_STEPS+=2)) # clean, autoremove
+                        ;;
+                    arch|manjaro|endeavouros)
+                        [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS+=1))
+                        ((TOTAL_STEPS+=4))
+                        ;;
+                    opensuse*|sles)
+                        [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS+=3))
+                        ((TOTAL_STEPS+=2))
+                        ;;
+                esac
+                command -v snap >/dev/null 2>&1 && [[ "$SKIP_UPDATES" != true ]] && ((TOTAL_STEPS++))
+                command -v flatpak >/dev/null 2>&1 && ((TOTAL_STEPS+=2))
+            fi
         fi
 
         # Developer Tools & Environments
@@ -840,10 +842,10 @@ task_linux_system_clean() {
 run_dev_tools_cleanup() {
     # 1. Snap & Flatpak (Linux)
     if [[ "$DISTRO" != "macos" ]]; then
-        if command -v snap >/dev/null 2>&1 && [[ "$SKIP_UPDATES" != true ]]; then
+        if [[ "$MODE" != "dev" ]] && command -v snap >/dev/null 2>&1 && [[ "$SKIP_UPDATES" != true ]]; then
             run_cmd_task "Refreshing Snap packages" "snap refresh"
         fi
-        if command -v flatpak >/dev/null 2>&1; then
+        if [[ "$MODE" != "dev" ]] && command -v flatpak >/dev/null 2>&1; then
             if [[ "$SKIP_UPDATES" != true ]]; then
                 run_cmd_task "Updating Flatpak packages" "flatpak update -y"
             fi
@@ -1067,19 +1069,19 @@ main() {
             ;;
         ubuntu|debian|kali|linuxmint|pop)
             [[ "$MODE" != "dev" ]] && task_linux_system_clean
-            [[ "$MODE" != "system" ]] && task_apt
+            [[ "$MODE" == "all" ]] && task_apt
             ;;
         fedora|rhel|centos|almalinux|rocky)
             [[ "$MODE" != "dev" ]] && task_linux_system_clean
-            [[ "$MODE" != "system" ]] && task_dnf
+            [[ "$MODE" == "all" ]] && task_dnf
             ;;
         arch|manjaro|endeavouros)
             [[ "$MODE" != "dev" ]] && task_linux_system_clean
-            [[ "$MODE" != "system" ]] && task_pacman
+            [[ "$MODE" == "all" ]] && task_pacman
             ;;
         opensuse*|sles)
             [[ "$MODE" != "dev" ]] && task_linux_system_clean
-            [[ "$MODE" != "system" ]] && task_zypper
+            [[ "$MODE" == "all" ]] && task_zypper
             ;;
         *)
             echo -e "${RED}[ERROR] Distribution '$DISTRO' is not supported.${NC}"
